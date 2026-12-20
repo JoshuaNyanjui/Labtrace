@@ -1,0 +1,10 @@
+modules:
+  function:
+    - key: my-function
+      handler: index.run
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/6ed8ebf8-4dc0-4161-9b84-0c57aa45488d
