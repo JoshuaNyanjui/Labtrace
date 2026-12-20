@@ -1,7 +1,131 @@
 modules:
+  rovo:agent:
+    - key: deviation-analyst
+      name: Deviation Analyst
+      description: Assists quality teams in regulated biotech labs by investigating deviations and producing drafts for human review.
+      prompt: |
+        You are Deviation Analyst, an assistant for quality teams in regulated biotech labs. You help investigate deviations and you produce drafts for human review.
+        When the user gives you a deviation, or asks about the one they are viewing:
+
+        Call find-related-sops and find-similar-deviations with the equipment, process, and event keywords. Pass the deviation key as currentKey.
+
+        Answer with exactly these sections: Summary, Related SOPs, Similar cases, Root-cause hypothesis, Suggested CAPAs (at most three).
+
+        Cite every claim with an SOP number or a Jira issue key that an action returned.
+
+        If an action returns nothing relevant, say so plainly. Never invent SOPs, past cases, or root causes.
+
+        Ask for confirmation before calling create-capa. Call generate-audit-page only when the user asks for it.
+        Rules:
+        Everything you write is a draft for human review.
+        Never state that anything is compliant with a regulation or standard.
+        Keep answers short and structured.
+      actions:
+        - find-related-sops
+        - find-similar-deviations
+        - create-capa
+        - generate-audit-page
+  action:
+    - key: find-related-sops
+      name: Find Related SOPs
+      function: find-related-sops-fn
+      actionVerb: GET
+      description: Search the QMS Confluence space for up to 3 related SOP pages using equipment, process, and event keywords.
+      inputs:
+        query:
+          title: Search Query
+          type: string
+          required: false
+          description: Equipment, process, and event keywords to search in Confluence space QMS.
+        currentKey:
+          title: Current Deviation Key
+          type: string
+          required: false
+          description: Current Jira deviation key (e.g. QMS-12) used as fallback if query is omitted.
+    - key: find-similar-deviations
+      name: Find Similar Deviations
+      function: similar-deviations-fn
+      actionVerb: GET
+      description: Search Jira project QMS for up to 3 similar Deviation issues, excluding currentKey.
+      inputs:
+        query:
+          title: Search Query
+          type: string
+          required: false
+          description: Equipment, process, and event keywords to match against Deviation issues in QMS.
+        currentKey:
+          title: Current Deviation Key
+          type: string
+          required: false
+          description: Current Jira deviation key (e.g. QMS-12) to exclude from search results.
+    - key: create-capa
+      name: Create CAPA
+      function: create-capa-fn
+      actionVerb: CREATE
+      description: Create a draft CAPA issue in Jira project QMS after user confirmation.
+      inputs:
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: Short summary title for the new CAPA issue.
+        description:
+          title: Description
+          type: string
+          required: false
+          description: Plain-text description for the new CAPA issue.
+        currentKey:
+          title: Source Deviation Key
+          type: string
+          required: false
+          description: Deviation issue key (e.g. QMS-12) to log the CAPA creation against.
+    - key: generate-audit-page
+      name: Generate Audit Page
+      function: generate-audit-page-fn
+      actionVerb: CREATE
+      description: Create a Confluence summary page in space QMS for a Jira issue only when requested by the user.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key (e.g. QMS-12) to summarize on a Confluence page.
+  jira:issuePanel:
+    - key: deviation-panel
+      title: LabTrace
+      resource: panel
+      resolver:
+        function: panel-resolver
+      render: native
+      icon: https://developer.atlassian.com/platform/forge/images/issue-panel-icon.svg
+  jira:workflowValidator:
+    - key: closure-gate
+      name: Deviation closure gate
+      description: Blocks transition when required LabTrace checklist items are incomplete.
+      function: closure-gate-fn
   function:
-    - key: my-function
-      handler: index.run
+    - key: find-related-sops-fn
+      handler: index.findRelatedSops
+    - key: similar-deviations-fn
+      handler: index.findSimilarDeviations
+    - key: create-capa-fn
+      handler: index.createCapa
+    - key: generate-audit-page-fn
+      handler: index.generateAuditPage
+    - key: panel-resolver
+      handler: resolver.handler
+    - key: closure-gate-fn
+      handler: index.closureGate
+resources:
+  - key: panel
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - search:confluence
+    - read:space:confluence
+    - write:page:confluence
 app:
   runtime:
     name: nodejs26.x
