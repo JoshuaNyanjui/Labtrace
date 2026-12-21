@@ -11,6 +11,71 @@ export const SPACE_KEY = 'QMS';
 export const MAX_SEARCH_RESULTS = 3;
 export const EXCERPT_MAX_LENGTH = 160;
 
+export class ConfluenceError extends Error {
+  constructor(step, status, body) {
+    super(`Confluence ${step} failed (${status}): ${body}`);
+    this.step = step;
+    this.status = status;
+  }
+}
+
+async function callV2(step, path, options = {}) {
+  const res = await api.asApp().requestConfluence(path, {
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    ...options
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    console.error(`[confluence:${step}]`, res.status, text);
+    throw new ConfluenceError(step, res.status, text.slice(0, 300));
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+/**
+ * Looks up the numeric Confluence spaceId for a space key (e.g. "QMS").
+ */
+export async function getSpaceId(spaceKey = SPACE_KEY) {
+  const data = await callV2('space-lookup', route`/wiki/api/v2/spaces?keys=${spaceKey}&limit=1`);
+  const space = data && Array.isArray(data.results) ? data.results[0] : null;
+  if (!space) {
+    throw new ConfluenceError('space-lookup', 404, `No space with key ${spaceKey}`);
+  }
+  return space.id;
+}
+
+/**
+ * Finds an existing Confluence page in spaceId by exact title.
+ */
+export async function findPageByTitle(spaceId, title) {
+  const data = await callV2(
+    'page-lookup',
+    route`/wiki/api/v2/pages?space-id=${spaceId}&title=${title}&limit=1`
+  );
+  return (data && Array.isArray(data.results) && data.results[0]) || null;
+}
+
+/**
+ * Creates a Confluence page using /wiki/api/v2/pages.
+ */
+export async function createPage({ spaceId, title, storageBody, parentId }) {
+  const payload = {
+    spaceId,
+    status: 'current',
+    title,
+    body: {
+      representation: 'storage',
+      value: storageBody
+    },
+    ...(parentId ? { parentId } : {})
+  };
+  return callV2('create-page', route`/wiki/api/v2/pages`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
 /**
  * Selects the Forge API client context.
  * Prefer asUser() from UI resolvers; pass { asApp: true } for app contexts.

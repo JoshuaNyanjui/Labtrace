@@ -1,0 +1,86 @@
+[
+  {
+    "summary": "FRZ-02 ultra-low freezer temperature excursion (-80 C to -64 C)",
+    "description": "Event: Continuous alarm triggered at 02:15 when FRZ-02 rose from -80 C to -64 C for 3.5 hours before emergency transfer.\nEquipment: FRZ-02\nBatch or lot: LOT-1180\nImpact: 48 cryovials temporarily transferred to backup freezer FRZ-01; QA stability review completed with no loss of viability.\nRoot cause: Degraded inner door gasket seal allowed warm ambient air ingress and heavy frost buildup along the latch edge.\nCAPA: Replaced FRZ-02 door gasket seal and added weekly gasket frost checks to preventive maintenance schedule.\nSOPs: SOP-014, SOP-022",
+    "capas": [
+      {
+        "summary": "Replace FRZ-02 door gasket seal and verify seal compression",
+        "description": "Install OEM replacement gasket on FRZ-02, defrost chamber completely, and confirm steady -80 C recovery for 24 hours."
+      },
+      {
+        "summary": "Add weekly ULT freezer gasket inspection to PM checklist",
+        "description": "Update preventive maintenance rounds for FRZ-01 through FRZ-06 to inspect door seals and clear frost buildup weekly."
+      }
+    ]
+  },
+  {
+    "summary": "FRZ-01 ultra-low freezer excursion following power transfer",
+    "description": "Event: FRZ-01 chamber temperature rose from -80 C to -66 C for 2 hours after a scheduled facility generator test.\nEquipment: FRZ-01\nBatch or lot: LOT-1944\nImpact: Reference standards in racks A2-A4 experienced brief warming; quarantined and assessed against stability data.\nRoot cause: Faulty automatic power transfer switch relay delayed compressor restart after utility power returned.\nCAPA: Replaced transfer switch relay and instituted post-generator-test freezer compressor verification.\nSOPs: SOP-014, SOP-022",
+    "capas": [
+      {
+        "summary": "Replace FRZ-01 automatic transfer switch relay",
+        "description": "Replace failed relay on FRZ-01 power circuit and perform load-transfer test with facilities engineering."
+      }
+    ]
+  },
+  {
+    "summary": "Micropipette PIP-14 found out of tolerance during calibration",
+    "description": "Event: Semi-annual gravimetric calibration showed 100 uL micropipette PIP-14 dispensing 106.2 uL (+6.2% bias).\nEquipment: PIP-14\nBatch or lot: LOT-2012\nImpact: Assays performed over the prior 14 days were reviewed; control standards remained within acceptance criteria.\nRoot cause: Worn internal piston O-ring seal caused intermittent volume drift.\nCAPA: Replaced O-ring and piston assembly, recalibrated PIP-14, and added pre-use visual leak checks.\nSOPs: SOP-022",
+    "capas": [
+      {
+        "summary": "Rebuild and recalibrate micropipette PIP-14",
+        "description": "Replace worn O-ring seal, perform full 3-point gravimetric recalibration, and return to service with new label."
+      }
+    ]
+  },
+  {
+    "summary": "Growth media contamination observed in sterility check",
+    "description": "Event: Two of five sterility check flasks from batch MED-088 showed turbidity after 48 hours of incubation.\nEquipment: BSC-02\nBatch or lot: MED-088\nImpact: Entire media batch quarantined and destroyed; no production runs were impacted.\nRoot cause: Incomplete 70% IPA sanitization of bottle neck prior to aseptic addition inside BSC-02.\nCAPA: Retrained analyst on SOP-001 aseptic technique and updated media prep checklist with explicit neck-wipe step.\nSOPs: SOP-001, SOP-031",
+    "capas": [
+      {
+        "summary": "Conduct refresher training on SOP-001 aseptic additions",
+        "description": "Complete hands-on aseptic technique refresher and competency check for media prep analysts."
+      }
+    ]
+  },
+  {
+    "summary": "Sample label mismatch discovered at freezer intake",
+    "description": "Event: Incoming cryovial ID on tube label (SMP-4410) did not match packing slip entry (SMP-4401).\nEquipment: Barcode Scanner SCN-03\nBatch or lot: LOT-2105\nImpact: Vial quarantined at receipt; shipper confirmed transposition error on packing slip.\nRoot cause: Manual transcription of sample IDs prior to shipment without secondary barcode verification.\nCAPA: Updated sample receipt form to require dual-person scan verification against manifest before storage.\nSOPs: SOP-071, SOP-080",
+    "capas": [
+      {
+        "summary": "Implement dual-scan check on incoming sample manifest",
+        "description": "Add mandatory barcode scan reconciliation step to SOP-071 intake workflow."
+      }
+    ]
+  },
+  {
+    "summary": "Analyst performed buffer prep with lapsed SOP-031 training",
+    "description": "Event: QA batch review identified that analyst prepared lysis buffer 5 days past annual SOP-031 refresher due date.\nEquipment: N/A\nBatch or lot: BUF-309\nImpact: Buffer verified against pH and conductivity specs with no quality impact; batch released after QA review.\nRoot cause: Training matrix calendar reminder failed to notify analyst and line manager 30 days prior to expiration.\nCAPA: Configured automated 30-day and 7-day email alerts in the training tracker.\nSOPs: SOP-090, SOP-031",
+    "capas": [
+      {
+        "summary": "Enable automated 30-day training expiration alerts",
+        "description": "Configure reminder notifications for analysts and supervisors in the QMS training matrix."
+      }
+    ]
+  },
+  {
+    "summary": "Unattributed white-out correction in batch record",
+    "description": "Event: Correction fluid was used to overwrite a pH measurement in paper batch record BR-774 without initials or date.\nEquipment: pH Meter PH-01\nBatch or lot: LOT-2188\nImpact: Raw electronic printout from PH-01 was retrieved to confirm original value (7.42); batch record annotated per ALCOA+.\nRoot cause: Correction fluid was left inside the lab bench drawer contrary to SOP-080.\nCAPA: Removed all correction fluid from lab suites and briefed staff on single-line strikethrough rules.\nSOPs: SOP-080",
+    "capas": [
+      {
+        "summary": "Remove correction fluid and reinforce ALCOA+ documentation",
+        "description": "Audit all laboratory benches for prohibited correction supplies and conduct team briefing on SOP-080."
+      }
+    ]
+  },
+  {
+    "summary": "Incubator INC-04 CO2 concentration drift",
+    "description": "Event: INC-04 CO2 readout drifted from 5.0% to 3.8% over 6 hours during routine overnight culture.\nEquipment: INC-04\nBatch or lot: LOT-2210\nImpact: Flasks inspected for pH shift and cell morphology; moved to backup incubator INC-02.\nRoot cause: Primary CO2 cylinder pressure dropped below regulator cut-in threshold before auto-switchover triggered.\nCAPA: Adjusted auto-switchover manifold pressure setpoint and added daily cylinder pressure checks.\nSOPs: SOP-022, SOP-040",
+    "capas": [
+      {
+        "summary": "Adjust CO2 manifold auto-switchover setpoint on INC-04",
+        "description": "Calibrate manifold regulator and add daily gas cylinder pressure verification to opening rounds."
+      }
+    ]
+  }
+]

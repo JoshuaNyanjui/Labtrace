@@ -4,7 +4,7 @@
 import Resolver from '@forge/resolver';
 import { PROPERTY_KEY, getChecklistProperty, setChecklistProperty } from './lib/jira.js';
 import { evaluate, getDefaultChecklist } from './lib/checklist.js';
-import { generateAudit } from './lib/audit.js';
+import { generateAuditPage } from './index.js';
 
 const resolver = new Resolver();
 
@@ -38,10 +38,10 @@ resolver.define('setItem', async ({ payload, context }) => {
 resolver.define('generateAudit', async ({ context }) => {
   const key = context.extension.issue.key;
   try {
-    const res = await generateAudit(key);
-    return { message: res.message || 'Audit entry recorded.' };
+    const message = await generateAuditPage({ issueKey: key });
+    return { message };
   } catch (err) {
-    return { message: (err && err.message) || 'Failed to generate audit entry.' };
+    return { message: (err && err.message) || 'Failed to generate audit page.' };
   }
 });
 

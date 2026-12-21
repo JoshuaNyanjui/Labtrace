@@ -12,7 +12,14 @@ import {
   getIssue,
   searchIssues
 } from './lib/jira.js';
-import { SPACE_KEY, searchPages } from './lib/confluence.js';
+import {
+  SPACE_KEY,
+  ConfluenceError,
+  searchPages,
+  getSpaceId,
+  findPageByTitle,
+  createPage
+} from './lib/confluence.js';
 import { getChecklist, evaluate } from './lib/checklist.js';
 import { logEvent } from './lib/audit.js';
 
@@ -161,7 +168,7 @@ export async function createCapa(event) {
   try {
     const payload = getPayload(event);
     const sourceKey = String(
-      payload.currentKey || payload.issueKey || (payload.issue && payload.issue.key) || ''
+      payload.deviationKey || payload.currentKey || payload.issueKey || (payload.issue && payload.issue.key) || ''
     ).trim();
     const summary = String(payload.summary || '').trim();
 
@@ -221,7 +228,7 @@ export async function generateAuditPage(event) {
   try {
     const payload = getPayload(event);
     const issueKey = String(
-      payload.currentKey || payload.issueKey || (payload.issue && payload.issue.key) || ''
+      payload.deviationKey || payload.currentKey || payload.issueKey || (payload.issue && payload.issue.key) || ''
     ).trim();
 
     if (!issueKey) {
@@ -241,7 +248,7 @@ export async function generateAuditPage(event) {
     const issue = issueRes.issue;
     const items = checklistRes.ok ? checklistRes.checklist.items : [];
     const generatedAt = new Date().toISOString();
-    const title = `LabTrace Summary - ${issue.key} (${generatedAt.slice(0, 10)})`;
+    const title = `LabTrace Summary - ${issue.key} - ${issue.summary}`.slice(0, 255);
 
     const checklistHtml = items.length
       ? `<ul>${items
@@ -254,48 +261,44 @@ export async function generateAuditPage(event) {
           .join('')}</ul>`
       : '<p>No checklist items recorded.</p>';
 
-    const bodyHtml = [
-      `<p><strong>Issue:</strong> ${escapeHtml(issue.key)} (${escapeHtml(issue.issueType)})</p>`,
-      `<p><strong>Summary:</strong> ${escapeHtml(issue.summary)}</p>`,
+    const storageBody = [
+      `<h2>Deviation summary</h2>`,
+      `<p><strong>Work item:</strong> ${escapeHtml(issue.key)}: ${escapeHtml(issue.summary)}</p>`,
+      `<p><strong>Type:</strong> ${escapeHtml(issue.issueType)}</p>`,
       `<p><strong>Status:</strong> ${escapeHtml(issue.status)}</p>`,
-      `<p><strong>Generated at:</strong> ${escapeHtml(generatedAt)}</p>`,
+      `<p><strong>Generated:</strong> ${escapeHtml(generatedAt)}</p>`,
       `<h3>Checklist Status</h3>`,
       `<p>${escapeHtml(evalRes.message)}</p>`,
       checklistHtml
     ].join('\n');
 
-    const response = await api.asApp().requestConfluence(route`/wiki/rest/api/content`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        type: 'page',
-        title,
-        space: { key: SPACE_KEY },
-        body: {
-          storage: {
-            value: bodyHtml,
-            representation: 'storage'
-          }
-        }
-      })
-    });
-
-    if (!response.ok) {
-      const raw = await response.text();
-      return `Failed to create Confluence page in ${SPACE_KEY} (HTTP ${response.status})${
-        raw ? `: ${raw.slice(0, 200)}` : '.'
-      }`;
+    let page;
+    try {
+      const spaceId = await getSpaceId(SPACE_KEY);
+      page =
+        (await findPageByTitle(spaceId, title)) ??
+        (await createPage({ spaceId, title, storageBody }));
+    } catch (err) {
+      const reason =
+        err instanceof ConfluenceError ? `${err.step} returned ${err.status}` : toErrorText(err, 'Unknown error');
+      console.error('[generateAuditPage]', issueKey, err);
+      return `Audit page NOT created for ${issueKey}: ${reason}`;
     }
 
-    const page = await response.json();
-    const webui = page._links && page._links.webui ? `/wiki${page._links.webui}` : page.id || '';
+    const url =
+      page._links && page._links.base && page._links.webui
+        ? `${page._links.base}${page._links.webui}`
+        : page._links && page._links.webui
+          ? `/wiki${page._links.webui}`
+          : null;
 
-    await logEvent(issueKey, 'Audit page generated', `Created Confluence page "${title}" (${webui}).`);
+    await logEvent(
+      issueKey,
+      'Audit page created',
+      url ? `${url}` : `page ID ${page.id}`
+    );
 
-    return `Created Confluence page "${title}" in space ${SPACE_KEY} (${webui}).`;
+    return `Audit page created for ${issueKey}: ${url || `page ID ${page.id}`}`;
   } catch (err) {
     return toErrorText(err, 'Unexpected error generating audit page.');
   }

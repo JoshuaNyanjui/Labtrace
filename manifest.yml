@@ -43,53 +43,53 @@ modules:
           required: false
           description: Current Jira deviation key (e.g. QMS-12) used as fallback if query is omitted.
     - key: find-similar-deviations
-      name: Find Similar Deviations
-      function: similar-deviations-fn
+      name: Find similar deviations
+      function: findSimilarDeviations
       actionVerb: GET
-      description: Search Jira project QMS for up to 3 similar Deviation issues, excluding currentKey.
+      description: Searches past deviations in the QMS project for cases similar to the one under investigation. Use it before drafting any analysis.
       inputs:
         query:
-          title: Search Query
+          title: Search text
           type: string
-          required: false
-          description: Equipment, process, and event keywords to match against Deviation issues in QMS.
+          required: true
+          description: Equipment, process, or event keywords
         currentKey:
-          title: Current Deviation Key
+          title: Current deviation key
           type: string
           required: false
-          description: Current Jira deviation key (e.g. QMS-12) to exclude from search results.
+          description: The deviation being investigated, so it is left out of the results
     - key: create-capa
       name: Create CAPA
-      function: create-capa-fn
+      function: createCapa
       actionVerb: CREATE
-      description: Create a draft CAPA issue in Jira project QMS after user confirmation.
+      description: Creates a CAPA issue linked to a deviation. Use it only after the user confirms.
       inputs:
+        deviationKey:
+          title: Deviation key
+          type: string
+          required: true
+          description: The deviation the CAPA belongs to
         summary:
-          title: Summary
+          title: CAPA summary
           type: string
           required: true
-          description: Short summary title for the new CAPA issue.
+          description: One-line summary of the corrective or preventive action
         description:
-          title: Description
-          type: string
-          required: false
-          description: Plain-text description for the new CAPA issue.
-        currentKey:
-          title: Source Deviation Key
-          type: string
-          required: false
-          description: Deviation issue key (e.g. QMS-12) to log the CAPA creation against.
-    - key: generate-audit-page
-      name: Generate Audit Page
-      function: generate-audit-page-fn
-      actionVerb: CREATE
-      description: Create a Confluence summary page in space QMS for a Jira issue only when requested by the user.
-      inputs:
-        issueKey:
-          title: Issue Key
+          title: CAPA description
           type: string
           required: true
-          description: Jira issue key (e.g. QMS-12) to summarize on a Confluence page.
+          description: What will be done, and why
+    - key: generate-audit-page
+      name: Generate audit page
+      function: generateAuditPage
+      actionVerb: CREATE
+      description: Creates the audit-trail page in Confluence for a deviation. Use it only when the user asks.
+      inputs:
+        deviationKey:
+          title: Deviation key
+          type: string
+          required: true
+          description: The deviation to document
   jira:issuePanel:
     - key: deviation-panel
       title: LabTrace
@@ -106,11 +106,11 @@ modules:
   function:
     - key: find-related-sops-fn
       handler: index.findRelatedSops
-    - key: similar-deviations-fn
+    - key: findSimilarDeviations
       handler: index.findSimilarDeviations
-    - key: create-capa-fn
+    - key: createCapa
       handler: index.createCapa
-    - key: generate-audit-page-fn
+    - key: generateAuditPage
       handler: index.generateAuditPage
     - key: panel-resolver
       handler: resolver.handler
@@ -125,6 +125,7 @@ permissions:
     - write:jira-work
     - search:confluence
     - read:space:confluence
+    - read:page:confluence
     - write:page:confluence
 app:
   runtime:
