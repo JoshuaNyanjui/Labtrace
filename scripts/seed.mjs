@@ -1,10 +1,17 @@
 import fs from 'node:fs/promises';
 
-const { SITE, EMAIL, TOKEN } = process.env;
+const { SITE, EMAIL, TOKEN, SKIP_SOPS } = process.env;
+
+if (!SITE || !EMAIL || !TOKEN) {
+  console.error('Missing required environment variables: SITE, EMAIL, and TOKEN.');
+  process.exit(1);
+}
+
+const cleanSite = SITE.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 const auth = 'Basic ' + Buffer.from(`${EMAIL}:${TOKEN}`).toString('base64');
 
 const call = async (path, method = 'GET', body) => {
-  const res = await fetch(`https://${SITE}${path}`, {
+  const res = await fetch(`https://${cleanSite}${path}`, {
     method,
     headers: { Authorization: auth, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
@@ -22,18 +29,20 @@ const adf = (text) => ({
 
 const read = async (file) => JSON.parse(await fs.readFile(file, 'utf8'));
 
-// 1. SOP pages in the QMS space (already created)
-// const space = await call('/wiki/api/v2/spaces?keys=QMS');
-// const spaceId = space.results[0].id;
-// for (const sop of await read('seed/sops.json')) {
-//   await call('/wiki/api/v2/pages', 'POST', {
-//     spaceId,
-//     status: 'current',
-//     title: sop.title,
-//     body: { representation: 'storage', value: sop.html },
-//   });
-//   console.log('SOP created:', sop.title);
-// }
+// 1. SOP pages in the QMS space (set SKIP_SOPS=1 to skip when re-seeding Jira only)
+if (SKIP_SOPS !== '1') {
+  const space = await call('/wiki/api/v2/spaces?keys=QMS');
+  const spaceId = space.results[0].id;
+  for (const sop of await read('seed/sops.json')) {
+    await call('/wiki/api/v2/pages', 'POST', {
+      spaceId,
+      status: 'current',
+      title: sop.title,
+      body: { representation: 'storage', value: sop.html },
+    });
+    console.log('SOP created:', sop.title);
+  }
+}
 
 // 2. Past deviations, their CAPAs, and the walk to Closed
 const createIssue = async (issueType, summary, description) =>

@@ -2,5 +2,10 @@ node_modules/
 .idea/
 .env
 .env.*
+!.env.example
 
 /.forge/
+dist/
+*.log
+.DS_Store
+Thumbs.db
